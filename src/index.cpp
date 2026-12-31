@@ -1,13 +1,18 @@
 // Copyright (c) 2026 QuanuX
 // SPDX-License-Identifier: AGPL-3.0-only
+#include "directory.hpp"
 #include "internal.hpp"
 #include <bit>
 #include <blake3.h>
 #include <charconv>
 #include <cstdlib>
+#include <fcntl.h>
 #include <hivedb/closed_snapshot.hpp>
 #include <hivedb/records.hpp>
 #include <numeric>
+#include <random>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace hivedb::vectors {
 namespace {
@@ -68,24 +73,28 @@ struct Cursor {
 };
 struct Fd {
   int n;
+  explicit Fd(int fd) : n(fd) {}
+  Fd(const Fd &) = delete;
+  Fd &operator=(const Fd &) = delete;
   ~Fd() {
     if (n >= 0)
       ::close(n);
   }
 };
 struct Temp {
+  int parent;
   std::string name;
   ~Temp() {
     if (!name.empty())
-      ::unlink(name.c_str());
+      ::unlinkat(parent, name.c_str(), 0);
   }
 };
-Path filename(const Path &dir, const Digest &pin) {
-  return dir / (hex(pin) + ".hvx");
+std::string filename(const Digest &pin) {
+  return hex(pin) + ".hvx";
 }
-Bytes load(const Path &dir, const Digest &pin, U remaining) {
-  const Fd fd{::open(filename(dir, pin).c_str(),
-                     O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)};
+Bytes load(int dir, const Digest &pin, U remaining) {
+  const Fd fd{::openat(dir, filename(pin).c_str(),
+                       O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)};
   struct stat st{};
   io(fd.n >= 0 && ::fstat(fd.n, &st) == 0 && S_ISREG(st.st_mode));
   valid(st.st_size > 0 && static_cast<U>(st.st_size) <= remaining);
@@ -101,12 +110,25 @@ Bytes load(const Path &dir, const Digest &pin, U remaining) {
   valid(::read(fd.n, &extra, 1) == 0 && digest(bytes) == pin);
   return bytes;
 }
-Digest publish(const Path &dir, const Bytes &bytes) {
+Digest publish(int dir, const Bytes &bytes) {
   auto pin = digest(bytes);
-  auto name = (dir / ".hive-vector-XXXXXX").string();
-  const Fd fd{::mkstemp(name.data())};
+  // Allocate a private sibling in the same directory used for the read.
+  // Only a successful exclusive create grants permission to remove it.
+  Fd fd{-1};
+  Temp temp{dir, {}};
+  std::random_device random;
+  for (unsigned attempt = 0; attempt < 32; ++attempt) {
+    auto name = ".hive-vector-" + std::to_string(random()) + "-" +
+                std::to_string(random());
+    fd.n = ::openat(dir, name.c_str(),
+                    O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd.n >= 0) {
+      temp.name = std::move(name);
+      break;
+    }
+    io(errno == EEXIST);
+  }
   io(fd.n >= 0);
-  Temp temp{std::move(name)};
   for (std::size_t at = 0; at < bytes.size();) {
     const auto n = ::write(fd.n, bytes.data() + at, bytes.size() - at);
     if (n < 0 && errno == EINTR)
@@ -117,15 +139,13 @@ Digest publish(const Path &dir, const Bytes &bytes) {
   io(::fsync(fd.n) == 0);
   // Concurrent deterministic publishers can reuse the very same immutable
   // object.
-  if (::link(temp.name.c_str(), filename(dir, pin).c_str()) != 0) {
+  if (::linkat(dir, temp.name.c_str(), dir, filename(pin).c_str(), 0) != 0) {
     io(errno == EEXIST);
     valid(load(dir, pin, total_bytes) == bytes);
   }
-  io(::unlink(temp.name.c_str()) == 0);
+  io(::unlinkat(dir, temp.name.c_str(), 0) == 0);
   temp.name.clear();
-  const Fd directory{
-      ::open(dir.c_str(), O_RDONLY | O_CLOEXEC | O_DIRECTORY | O_NOFOLLOW)};
-  io(directory.n >= 0 && ::fsync(directory.n) == 0);
+  io(::fsync(dir) == 0);
   return pin;
 }
 U offset_for(const State &s, U file, U epoch, U generation) {
@@ -223,7 +243,7 @@ void append_segment(State &s, const Bytes &b) {
   s.bytes += b.size();
   s.pin = digest(b);
 }
-State restore(const Path &dir, const Digest &pin) {
+State restore(int dir, const Digest &pin) {
   require(pin != Digest{}, "empty index pin");
   std::vector<Bytes> chain;
   Digest prev = pin;
@@ -241,12 +261,6 @@ State restore(const Path &dir, const Digest &pin) {
     append_segment(s, *i);
   valid(s.pin == pin);
   return s;
-}
-void directory(const Path &dir) {
-  require(
-      !dir.empty() && dir.native().find('\0') == std::string::npos &&
-          std::filesystem::is_directory(std::filesystem::symlink_status(dir)),
-      "expected an existing index directory");
 }
 Sample project(const Record &r, U width, U left) {
   require(r.kind == RecordKind::wide, "expected a numeric wide row");
@@ -273,14 +287,14 @@ Sample project(const Record &r, U width, U left) {
 
 Digest extend(const Path &dir, std::optional<Digest> previous, Profile profile,
               const Path &source, U file, const Digest &root) {
-  directory(dir);
+  const Fd directory{filesystem_detail::open_directory(dir)};
   validate(profile);
   require(file && root != Digest{} && !source.empty() &&
               source.native().find('\0') == std::string::npos,
           "expected pinned D02 capture");
   State s;
   if (previous) {
-    s = restore(dir, *previous);
+    s = restore(directory.n, *previous);
     require(s.profile == profile, "profile changed", Errc::conflict);
   } else
     s.profile = profile;
@@ -346,12 +360,12 @@ Digest extend(const Path &dir, std::optional<Digest> previous, Profile profile,
   auto bytes = encode(s, segment);
   require(bytes.size() <= total_bytes - s.bytes, "index size exceeded",
           Errc::capacity);
-  return publish(dir, bytes);
+  return publish(directory.n, bytes);
 }
 
 Index::Index(const Path &dir, const Digest &pin) {
-  directory(dir);
-  state_ = std::make_shared<const State>(restore(dir, pin));
+  const Fd directory{filesystem_detail::open_directory(dir)};
+  state_ = std::make_shared<const State>(restore(directory.n, pin));
 }
 const Profile &Index::profile() const & noexcept { return state_->profile; }
 U Index::rows() const noexcept { return state_->data.size(); }

@@ -51,7 +51,7 @@ An installed CMake consumer uses `find_package(HiveDBVectors 0.2.0 EXACT CONFIG 
 
 ## Try two-tick windows
 
-Use a private empty index directory. The example stores prices in cents and requests up to two matches through arrival 5 and exchange timestamp 14. The first and fourth arrivals begin exact matches.
+Use a private empty index directory with no parent traversal or symlink components. The index holds one directory descriptor through reads, publication and sync. The example stores prices in cents and requests up to two matches through arrival 5 and exchange timestamp 14. The first and fourth arrivals begin exact matches.
 
 ```sh
 set -eu
