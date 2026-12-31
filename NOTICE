@@ -1,0 +1,5 @@
+Copyright (c) 2026 QuanuX
+AGPL-3.0-only. QuanuX does not accept outside contributions.
+The unmodified BLAKE3 1.8.2 C header is from upstream revision
+df610ddc3b93841ffc59a87e3da659a15910eb46. The implementation is supplied
+by the HiveDB core. See third_party/blake3 for the upstream license options.

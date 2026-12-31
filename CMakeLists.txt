@@ -1,0 +1,53 @@
+# Copyright (c) 2026 QuanuX
+# SPDX-License-Identifier: AGPL-3.0-only
+cmake_minimum_required(VERSION 3.31)
+project(HiveDBVectors VERSION 0.2.0 LANGUAGES CXX)
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+if(NOT UNIX)
+    message(FATAL_ERROR "The immutable index publisher requires POSIX")
+endif()
+find_package(HiveDB 0.1.0 EXACT CONFIG REQUIRED)
+find_package(HiveDBPluginApi 0.2.0 EXACT CONFIG REQUIRED)
+set(CMAKE_CXX_STANDARD 26)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+add_compile_options(-Wall -Wextra -Wpedantic -Werror -ffp-contract=off -fno-fast-math)
+add_library(vectors STATIC src/index.cpp src/search.cpp)
+add_library(HiveDB::vectors ALIAS vectors)
+set_target_properties(vectors PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(vectors PUBLIC HiveDB::hivedb PRIVATE HiveDB::plugin_api)
+target_compile_features(vectors PUBLIC cxx_std_26)
+target_include_directories(vectors PRIVATE third_party/blake3
+    PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+           "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+add_executable(hive-vectors src/main.cpp)
+target_link_libraries(hive-vectors PRIVATE HiveDB::vectors)
+set(package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/HiveDBVectors")
+install(TARGETS vectors EXPORT HiveDBVectorsTargets ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+install(TARGETS hive-vectors RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(FILES include/hivedb/vectors.hpp DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/hivedb")
+install(EXPORT HiveDBVectorsTargets NAMESPACE HiveDB:: DESTINATION "${package_dir}")
+configure_package_config_file(cmake/HiveDBVectorsConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/HiveDBVectorsConfig.cmake" INSTALL_DESTINATION "${package_dir}")
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/HiveDBVectorsConfigVersion.cmake"
+    COMPATIBILITY ExactVersion)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/HiveDBVectorsConfig.cmake"
+              "${CMAKE_CURRENT_BINARY_DIR}/HiveDBVectorsConfigVersion.cmake"
+        DESTINATION "${package_dir}")
+install(FILES LICENSE NOTICE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/HiveDBVectors")
+install(DIRECTORY third_party/blake3 DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/HiveDBVectors"
+        FILES_MATCHING PATTERN "LICENSE*")
+install(FILES README.md DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/HiveDBVectors")
+option(BUILD_TESTING "Compare persistent vector searches with exhaustive replay" OFF)
+if(BUILD_TESTING)
+    enable_testing()
+    get_target_property(defs HiveDB::hivedb INTERFACE_COMPILE_DEFINITIONS)
+    if(NOT "HIVEDB_READER_ONLY=1" IN_LIST defs)
+        add_executable(vectors_test tests/vectors.cpp)
+        target_link_libraries(vectors_test PRIVATE HiveDB::vectors)
+        add_test(NAME vector_search COMMAND vectors_test)
+    endif()
+    add_test(NAME vector_help COMMAND hive-vectors --help)
+endif()
