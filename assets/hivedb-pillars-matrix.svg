@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 139" width="960" height="139" role="img" aria-label="Target · [101, 102] · Two observations in cents → Matches · 1–2 and 4–5 · Equal Euclidean distance → Evidence · One index pin · Repeat the same search">
+<title>Target · [101, 102] · Two observations in cents → Matches · 1–2 and 4–5 · Equal Euclidean distance → Evidence · One index pin · Repeat the same search</title>
+<defs>
+<linearGradient id="spectrum"><stop stop-color="#72f6ff"/><stop offset=".24" stop-color="#8f7cff"/><stop offset=".51" stop-color="#ff69c6"/><stop offset=".76" stop-color="#ffb45f"/><stop offset="1" stop-color="#d7ff69"/></linearGradient>
+
+</defs>
+<rect x="1" y="1" width="958" height="137" fill="#07080c" stroke="#20212c" stroke-width="2"/>
+<text x="40" y="37" font-family="'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace" font-size="13" letter-spacing="0.7" font-weight="600" text-anchor="start" fill="#71e9ee">01  /  TARGET</text>
+<text x="40" y="77" font-family="Inter,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="24" letter-spacing="-0.5" font-weight="600" text-anchor="start" fill="#e8ebf2">[101, 102]</text>
+<text x="40" y="106" font-family="Inter,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" letter-spacing="0" font-weight="400" text-anchor="start" fill="#a1a6b8">Two observations in cents</text>
+<path d="M312 30L312 110" stroke="#242533" />
+<text x="312" y="77" font-family="Inter,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="26" letter-spacing="0" font-weight="500" text-anchor="middle" fill="#c5badc">›</text>
+<text x="346" y="37" font-family="'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace" font-size="13" letter-spacing="0.7" font-weight="600" text-anchor="start" fill="#bfaffb">02  /  MATCHES</text>
+<text x="346" y="77" font-family="Inter,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="24" letter-spacing="-0.5" font-weight="600" text-anchor="start" fill="#e8ebf2">1–2 and 4–5</text>
+<text x="346" y="106" font-family="Inter,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" letter-spacing="0" font-weight="400" text-anchor="start" fill="#a1a6b8">Equal Euclidean distance</text>
+<path d="M618 30L618 110" stroke="#242533" />
+<text x="618" y="77" font-family="Inter,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="26" letter-spacing="0" font-weight="500" text-anchor="middle" fill="#c5badc">›</text>
+<text x="652" y="37" font-family="'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace" font-size="13" letter-spacing="0.7" font-weight="600" text-anchor="start" fill="#f8a1cd">03  /  EVIDENCE</text>
+<text x="652" y="77" font-family="Inter,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="24" letter-spacing="-0.5" font-weight="600" text-anchor="start" fill="#e8ebf2">One index pin</text>
+<text x="652" y="106" font-family="Inter,'Helvetica Neue',Helvetica,Arial,sans-serif" font-size="15" letter-spacing="0" font-weight="400" text-anchor="start" fill="#a1a6b8">Repeat the same search</text>
+</svg>

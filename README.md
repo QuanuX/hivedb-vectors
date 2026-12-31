@@ -1,8 +1,41 @@
-# QuanuX HiveDB Vectors
+<div align="center">
+  <a href="https://quanux.org/HiveDB"><img src="assets/hivedb-hero-terminal.svg" width="100%" alt="QuanuX HiveDB · Vector search · Find similar windows across file rotations."></a>
+  <img src="assets/hivedb-pillars-matrix.svg" width="100%" alt="Target · [101, 102] · Two observations in cents → Matches · 1–2 and 4–5 · Equal Euclidean distance → Evidence · One index pin · Repeat the same search">
+  <img src="assets/hivedb-formal-specs.svg" width="100%" alt="HiveDBVectors · HiveDB::vectors · CMake 3.31+   /   POSIX">
+</div>
+
+<div align="center">
+
+# QuanuX HiveDB · Vector search
+
+**Which earlier move most closely matches this one?**
+
+[Worked example](#worked-example) · [Install](#rolling-install) · [Build from source](#build-from-source) · [HiveDB core](https://github.com/QuanuX/HiveDB) · [Downloads](https://quanux.org/HiveDB#install)
+
+</div>
+
+A nearest-neighbor result becomes useful when an analyst can identify its source and reproduce the search at a specific time. Persist the derived index, keep its digest and record the exchange and arrival cutoffs alongside the query.
+
+## Worked example
+
+Consider prices `[101, 102, 103, 101, 102]`. With all five observations visible, the query `[101, 102]` has two exact matches. Move the arrival limit back to 4 and the second match disappears. The short session below lets you check the indexed result against an exhaustive search.
+
+## Rolling install
+
+This selection builds **HiveDBVectors 0.2.0** in the HiveDB rolling distribution. The RC4 bundle pairs the 0.2.0 extensions with the 0.1.0 native SDK. On Linux or macOS, provide CMake 3.31+, a C++26 toolchain and the [prerequisites below](#build-from-source).
+
+```sh
+conda create -n hivedb --override-channels -c QuanuX/label/rolling hivedb
+conda activate hivedb
+hive-plugins install --plugin vectors
+export PATH="$CONDA_PREFIX/opt/hivedb/0.2.0rc4/bin:$PATH"
+```
+
+The installer includes HiveDB dependencies. Supply external development libraries separately. Use the paths printed by the installer if your prefix or release changes. To select this frozen beta in a fresh environment, use `-c QuanuX/label/beta hivedb=0.2.0rc4` in place of the rolling channel and package above.
 
 Use this independent CPU plugin to find similar market windows across D02 rotations or to compare sparse numeric wide records. The C++ library and command line share the same persisted index and visibility checks. The original 0.1.0 writer, capture bytes and existing runtime geometry ABI stay unchanged.
 
-## Install
+## Build from source
 
 Provide the installed HiveDB 0.1.0 and HiveDBPluginApi 0.2.0 prefixes, CMake 3.31+, C++26 and a POSIX filesystem with hard links. A reader-only SDK can create derived indexes and query them. The end-to-end test uses a full SDK to generate synthetic captures.
 
@@ -70,4 +103,8 @@ Other nonzero ties still require arrival-order comparison. Cosine and normalized
 
 Reuse an open C++ index for repeated queries. Opening an index verifies the full chain and loads it into memory. The chain is limited to 4,096 segments, 1,000,000 arrivals, 4,000,000 present cells and 160 MiB of serialized objects. Heap use can exceed the on-disk size. The index stores raw projected values, so protect it like the original capture. Updates use same-directory exclusive temporary files and atomic hard-link publication. Concurrent extenders can intentionally produce different branch pins. The application owns serialization of its selected pin. Existing objects remain available for older readers.
 
-Copyright (c) 2026 QuanuX. AGPL-3.0-only. QuanuX does not accept outside contributions.
+## Ownership and license
+
+**Copyright © 2026 QuanuX.** QuanuX develops and maintains HiveDB and does not accept outside contributions.
+
+QuanuX licenses this component under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). See [NOTICE](NOTICE) for attribution.
